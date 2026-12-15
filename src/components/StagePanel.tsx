@@ -21,10 +21,18 @@ export default function StagePanel({ project, activeStage, onStageSelect, onStag
             <h2 className="text-lg font-semibold">{project.name}</h2>
             <p className="text-xs text-[#666]">{project.brand} &middot; Created {new Date(project.createdAt).toLocaleDateString()}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <span className="text-xs px-2 py-1 rounded bg-[#1a2e1a] text-green-400 border border-green-900">
               {project.stages.filter(s => s.status === 'complete').length}/{project.stages.length} stages
             </span>
+            <a
+              href="https://claude.ai/project/01a058c2-28d9-74aa-8477-045978e030ce"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-[#d97706] hover:bg-[#b45309] rounded-lg text-xs font-medium transition-colors text-white"
+            >
+              💬 Chat with Claude
+            </a>
           </div>
         </div>
 

@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import Sidebar from '@/components/Sidebar';
 import StagePanel from '@/components/StagePanel';
 import { Project, Stage, DEFAULT_STAGES } from '@/types';
+
+const STORAGE_KEY = 'terra-pipeline-projects';
 
 function createProject(name: string, brand: string): Project {
   return {
@@ -18,12 +20,47 @@ function createProject(name: string, brand: string): Project {
   };
 }
 
-const INITIAL_PROJECT = createProject('Microplastics Awareness', 'TERRA+');
+function loadProjects(): Project[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch {}
+  return [];
+}
+
+function saveProjects(projects: Project[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
+  } catch {}
+}
 
 export default function Home() {
-  const [projects, setProjects] = useState<Project[]>([INITIAL_PROJECT]);
-  const [activeProjectId, setActiveProjectId] = useState<string>(INITIAL_PROJECT.id);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [activeStageId, setActiveStageId] = useState<string>('reference');
+  const [loaded, setLoaded] = useState(false);
+
+  // Load from localStorage on mount
+  useEffect(() => {
+    const saved = loadProjects();
+    if (saved.length > 0) {
+      setProjects(saved);
+      setActiveProjectId(saved[0].id);
+    } else {
+      const initial = createProject('Microplastics Awareness', 'TERRA+');
+      setProjects([initial]);
+      setActiveProjectId(initial.id);
+    }
+    setLoaded(true);
+  }, []);
+
+  // Save to localStorage on every change
+  useEffect(() => {
+    if (loaded && projects.length > 0) {
+      saveProjects(projects);
+    }
+  }, [projects, loaded]);
 
   const activeProject = projects.find(p => p.id === activeProjectId);
 
@@ -60,6 +97,14 @@ export default function Home() {
       })
     );
   }, [activeProjectId]);
+
+  if (!loaded) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#0a0a0a]">
+        <div className="text-[#444] text-sm">Loading...</div>
+      </div>
+    );
+  }
 
   if (!activeProject) return null;
 

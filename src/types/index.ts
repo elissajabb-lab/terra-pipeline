@@ -9,6 +9,16 @@ export interface Stage {
   data?: Record<string, unknown>;
 }
 
+export interface ImageItem {
+  url: string;
+  label?: string;
+}
+
+export interface ClipItem {
+  url: string;
+  label?: string;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -20,8 +30,9 @@ export interface Project {
   transcript?: string;
   voiceover?: string;
   script?: string;
-  images: string[];
-  clips: string[];
+  openartFolderUrl?: string;
+  images: ImageItem[];
+  clips: ClipItem[];
   finalVideo?: string;
 }
 

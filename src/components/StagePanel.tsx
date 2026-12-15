@@ -195,12 +195,34 @@ function StageContent({
       {stage.id === 'images' && (
         <div className="space-y-4">
           <div className="bg-[#141414] border border-[#222] rounded-xl p-5">
-            <h4 className="text-sm font-medium mb-4">Reference Images</h4>
+            <div className="flex items-center justify-between mb-4">
+              <h4 className="text-sm font-medium">Reference Images</h4>
+              <span className="text-[10px] text-[#555]">{project.images.length} images</span>
+            </div>
             {project.images.length > 0 ? (
               <div className="grid grid-cols-3 gap-3">
                 {project.images.map((img, i) => (
-                  <div key={i} className="aspect-[9/16] bg-[#0a0a0a] border border-[#222] rounded-lg flex items-center justify-center overflow-hidden">
-                    <span className="text-xs text-[#444] p-2 text-center">{img}</span>
+                  <div key={i} className="relative group">
+                    <div className="aspect-[9/16] bg-[#0a0a0a] border border-[#222] rounded-lg overflow-hidden">
+                      <img
+                        src={img.url}
+                        alt={img.label || `Shot ${i + 1}`}
+                        className="w-full h-full object-cover"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                      />
+                    </div>
+                    {img.label && (
+                      <p className="text-[10px] text-[#555] mt-1 truncate">{img.label}</p>
+                    )}
+                    <button
+                      onClick={() => {
+                        const updated = project.images.filter((_, idx) => idx !== i);
+                        onProjectUpdate({ images: updated });
+                      }}
+                      className="absolute top-1 right-1 w-5 h-5 bg-black/70 rounded-full text-[#888] hover:text-red-400 text-xs opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                    >
+                      ×
+                    </button>
                   </div>
                 ))}
               </div>
@@ -208,15 +230,32 @@ function StageContent({
               <EmptyState
                 icon="🖼️"
                 title="No images yet"
-                subtitle="Ask Claude to generate images in the chat using OpenArt NanoBanana 2"
+                subtitle="Generate images with Claude in the chat, then paste URLs here"
               />
             )}
           </div>
+          <AddUrlCard
+            placeholder="Paste OpenArt image URL..."
+            buttonLabel="Add Image"
+            onAdd={(url, label) => {
+              onProjectUpdate({ images: [...project.images, { url, label }] });
+            }}
+          />
+          {project.openartFolderUrl && (
+            <a
+              href={project.openartFolderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs text-[#666] hover:text-green-400 transition-colors"
+            >
+              🎨 View OpenArt folder →
+            </a>
+          )}
           <HowItWorks
             items={[
               'Tell Claude what shots you need in the chat',
               'Claude generates them on OpenArt (NanoBanana 2 model)',
-              'Review, approve or request changes in the chat',
+              'Claude gives you the image URLs — paste them here',
               'Once all shots are approved, mark this stage complete',
             ]}
           />
@@ -232,12 +271,36 @@ function StageContent({
       {stage.id === 'clips' && (
         <div className="space-y-4">
           <div className="bg-[#141414] border border-[#222] rounded-xl p-5">
-            <h4 className="text-sm font-medium mb-4">Animated Clips</h4>
+            <div className="flex items-center justify-between mb-4">
+              <h4 className="text-sm font-medium">Animated Clips</h4>
+              <span className="text-[10px] text-[#555]">{project.clips.length} clips</span>
+            </div>
             {project.clips.length > 0 ? (
               <div className="grid grid-cols-4 gap-3">
                 {project.clips.map((clip, i) => (
-                  <div key={i} className="aspect-[9/16] bg-[#0a0a0a] border border-[#222] rounded-lg flex items-center justify-center overflow-hidden">
-                    <span className="text-xs text-[#444] p-2 text-center">{clip}</span>
+                  <div key={i} className="relative group">
+                    <div className="aspect-[9/16] bg-[#0a0a0a] border border-[#222] rounded-lg overflow-hidden flex items-center justify-center">
+                      <video
+                        src={clip.url}
+                        className="w-full h-full object-cover"
+                        muted
+                        playsInline
+                        onMouseEnter={(e) => (e.target as HTMLVideoElement).play().catch(() => {})}
+                        onMouseLeave={(e) => { const v = e.target as HTMLVideoElement; v.pause(); v.currentTime = 0; }}
+                      />
+                    </div>
+                    {clip.label && (
+                      <p className="text-[10px] text-[#555] mt-1 truncate">{clip.label}</p>
+                    )}
+                    <button
+                      onClick={() => {
+                        const updated = project.clips.filter((_, idx) => idx !== i);
+                        onProjectUpdate({ clips: updated });
+                      }}
+                      className="absolute top-1 right-1 w-5 h-5 bg-black/70 rounded-full text-[#888] hover:text-red-400 text-xs opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                    >
+                      ×
+                    </button>
                   </div>
                 ))}
               </div>
@@ -245,15 +308,23 @@ function StageContent({
               <EmptyState
                 icon="🎞️"
                 title="No clips yet"
-                subtitle="Ask Claude to animate the approved images using Wan 3.0"
+                subtitle="Claude animates images into clips — paste the URLs here"
               />
             )}
           </div>
+          <AddUrlCard
+            placeholder="Paste video clip URL..."
+            buttonLabel="Add Clip"
+            onAdd={(url, label) => {
+              onProjectUpdate({ clips: [...project.clips, { url, label }] });
+            }}
+          />
           <HowItWorks
             items={[
               'Claude animates approved images into 5s video clips (Wan 3.0)',
-              'Review the clips and request re-animations if needed',
-              'Upload approved clips to Google Drive for assembly',
+              'Claude gives you the clip URLs — paste them here',
+              'Hover over clips to preview them',
+              'Once all clips are approved, mark this stage complete',
             ]}
           />
           <StatusBar
@@ -313,6 +384,57 @@ function StageContent({
           />
         </div>
       )}
+    </div>
+  );
+}
+
+/* ─── Add URL Card ─── */
+function AddUrlCard({
+  placeholder,
+  buttonLabel,
+  onAdd,
+}: {
+  placeholder: string;
+  buttonLabel: string;
+  onAdd: (url: string, label?: string) => void;
+}) {
+  const [url, setUrl] = useState('');
+  const [label, setLabel] = useState('');
+
+  const handleAdd = () => {
+    if (!url.trim()) return;
+    onAdd(url.trim(), label.trim() || undefined);
+    setUrl('');
+    setLabel('');
+  };
+
+  return (
+    <div className="bg-[#141414] border border-[#222] rounded-xl p-4">
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+          placeholder={placeholder}
+          className="flex-1 bg-[#0a0a0a] border border-[#222] rounded-lg px-3 py-2 text-sm text-white placeholder-[#444] focus:outline-none focus:border-green-800"
+        />
+        <input
+          type="text"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+          placeholder="Label (optional)"
+          className="w-36 bg-[#0a0a0a] border border-[#222] rounded-lg px-3 py-2 text-sm text-white placeholder-[#444] focus:outline-none focus:border-green-800"
+        />
+        <button
+          onClick={handleAdd}
+          disabled={!url.trim()}
+          className="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-[#333] disabled:text-[#666] rounded-lg text-xs font-medium transition-colors shrink-0"
+        >
+          {buttonLabel}
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import { Stage, Project } from '@/types';
 
 interface StagePanelProps {
@@ -82,11 +83,8 @@ function StageContent({
   onStageUpdate: (stageId: string, updates: Partial<Stage>) => void;
   onProjectUpdate: (updates: Partial<Project>) => void;
 }) {
-  const handleFileUpload = (field: string) => {
-    const fileName = prompt(`Enter file name for ${field}:`);
-    if (fileName) {
-      onProjectUpdate({ [field]: fileName });
-    }
+  const handleFileSelect = (field: string, fileName: string) => {
+    onProjectUpdate({ [field]: fileName });
   };
 
   const markComplete = () => {
@@ -111,7 +109,7 @@ function StageContent({
             description="Upload the video ad you want to adapt"
             accept="video/*"
             currentFile={project.referenceVideo}
-            onUpload={() => handleFileUpload('referenceVideo')}
+            onFileSelect={(name) => handleFileSelect('referenceVideo', name)}
           />
           <div className="bg-[#141414] border border-[#222] rounded-xl p-5">
             <h4 className="text-sm font-medium mb-1">Video Transcript</h4>
@@ -168,7 +166,7 @@ function StageContent({
             description="Upload the voiceover audio file (MP3 or WAV)"
             accept="audio/*"
             currentFile={project.voiceover}
-            onUpload={() => handleFileUpload('voiceover')}
+            onFileSelect={(name) => handleFileSelect('voiceover', name)}
           />
           <HowItWorks
             items={[
@@ -377,31 +375,61 @@ function UploadCard({
   description,
   accept,
   currentFile,
-  onUpload,
+  onFileSelect,
 }: {
   title: string;
   description: string;
   accept: string;
   currentFile?: string;
-  onUpload: () => void;
+  onFileSelect: (fileName: string) => void;
 }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [dragOver, setDragOver] = useState(false);
+
+  const handleFile = (file: File) => {
+    onFileSelect(file.name);
+  };
+
   return (
     <div className="bg-[#141414] border border-[#222] rounded-xl p-5">
       <h4 className="text-sm font-medium mb-1">{title}</h4>
       <p className="text-xs text-[#666] mb-4">{description}</p>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={accept}
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleFile(file);
+        }}
+      />
       {currentFile ? (
         <div className="flex items-center gap-3 p-3 bg-[#0a0a0a] border border-green-900 rounded-lg">
           <span className="text-green-400">✓</span>
-          <span className="text-sm text-green-300">{currentFile}</span>
-          <button onClick={onUpload} className="ml-auto text-xs text-[#666] hover:text-white">Replace</button>
+          <span className="text-sm text-green-300 truncate">{currentFile}</span>
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="ml-auto text-xs text-[#666] hover:text-white shrink-0"
+          >
+            Replace
+          </button>
         </div>
       ) : (
         <button
-          onClick={onUpload}
-          className="upload-zone w-full p-8 rounded-lg flex flex-col items-center justify-center cursor-pointer"
+          onClick={() => fileInputRef.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) handleFile(file);
+          }}
+          className={`upload-zone w-full p-8 rounded-lg flex flex-col items-center justify-center cursor-pointer ${dragOver ? 'drag-over' : ''}`}
         >
           <span className="text-2xl mb-2">📁</span>
-          <p className="text-xs text-[#666]">Click to upload or drag and drop</p>
+          <p className="text-xs text-[#666]">Click to choose a file or drag and drop</p>
           <p className="text-[10px] text-[#444] mt-1">Accepts {accept}</p>
         </button>
       )}

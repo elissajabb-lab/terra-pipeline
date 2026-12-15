@@ -17,6 +17,7 @@ export interface Project {
   updatedAt: string;
   stages: Stage[];
   referenceVideo?: string;
+  transcript?: string;
   voiceover?: string;
   script?: string;
   images: string[];

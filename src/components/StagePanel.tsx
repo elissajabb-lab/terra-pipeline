@@ -1,14 +1,6 @@
 'use client';
 
-import { useState } from 'react';
 import { Stage, Project } from '@/types';
-
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: string;
-}
 
 interface StagePanelProps {
   project: Project;
@@ -94,7 +86,6 @@ function StageContent({
     const fileName = prompt(`Enter file name for ${field}:`);
     if (fileName) {
       onProjectUpdate({ [field]: fileName });
-      onStageUpdate(stage.id, { status: 'complete' });
     }
   };
 
@@ -112,7 +103,7 @@ function StageContent({
         </div>
       </div>
 
-      {/* REFERENCE STAGE */}
+      {/* ─── REFERENCE ─── */}
       {stage.id === 'reference' && (
         <div className="space-y-4">
           <UploadCard
@@ -133,294 +124,254 @@ function StageContent({
               dir="auto"
             />
           </div>
-          <button
-            onClick={markComplete}
-            className="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg text-xs font-medium transition-colors"
-          >
-            Reference Ready
-          </button>
+          <StatusBar
+            status={stage.status}
+            onApprove={markComplete}
+            approveLabel="Reference Ready"
+          />
         </div>
       )}
 
-      {/* SCRIPT STAGE */}
+      {/* ─── SCRIPT ─── */}
       {stage.id === 'script' && (
         <div className="space-y-4">
-          {/* Script Editor */}
           <div className="bg-[#141414] border border-[#222] rounded-xl p-5">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-sm font-medium">Script</h4>
-              <button
-                onClick={markComplete}
-                className="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg text-xs font-medium transition-colors"
-              >
-                ✓ Approve Script
-              </button>
-            </div>
+            <h4 className="text-sm font-medium mb-3">Script</h4>
             <textarea
-              className="w-full h-52 bg-[#0a0a0a] border border-[#222] rounded-lg p-4 text-sm text-[#ccc] resize-none focus:outline-none focus:border-green-800"
-              placeholder="النص سيظهر هنا بعد تحليل الفيديو المرجعي...&#10;&#10;يمكنك أيضاً كتابة أو لصق النص مباشرة."
+              className="w-full h-64 bg-[#0a0a0a] border border-[#222] rounded-lg p-4 text-sm text-[#ccc] resize-none focus:outline-none focus:border-green-800"
+              placeholder="النص سيظهر هنا...&#10;&#10;الصق النص العربي هنا أو اكتبه مباشرة."
               defaultValue={project.script || ''}
               onChange={(e) => onProjectUpdate({ script: e.target.value })}
               dir="rtl"
             />
           </div>
-
-          {/* Chat Interface */}
-          <ChatPanel stageId="script" />
+          <HowItWorks
+            items={[
+              'Paste the script Claude wrote for you in the chat',
+              'Iterate on it with Claude in this chat session',
+              'Once finalized, paste the approved version and click Approve',
+            ]}
+          />
+          <StatusBar
+            status={stage.status}
+            onApprove={markComplete}
+            approveLabel="Approve Script"
+          />
         </div>
       )}
 
-      {/* VOICEOVER STAGE */}
+      {/* ─── VOICEOVER ─── */}
       {stage.id === 'voiceover' && (
         <div className="space-y-4">
           <UploadCard
             title="Voiceover Recording"
-            description="Upload the voiceover audio file"
+            description="Upload the voiceover audio file (MP3 or WAV)"
             accept="audio/*"
             currentFile={project.voiceover}
             onUpload={() => handleFileUpload('voiceover')}
           />
-          <button
-            onClick={markComplete}
-            className="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg text-xs font-medium transition-colors"
-          >
-            ✓ Approve Voiceover
-          </button>
+          <HowItWorks
+            items={[
+              'Record the voiceover matching the approved script',
+              'Upload the audio file here',
+              'Claude will analyze the VO timing in the chat',
+            ]}
+          />
+          <StatusBar
+            status={stage.status}
+            onApprove={markComplete}
+            approveLabel="Approve Voiceover"
+          />
         </div>
       )}
 
-      {/* IMAGES STAGE */}
+      {/* ─── IMAGES ─── */}
       {stage.id === 'images' && (
         <div className="space-y-4">
           <div className="bg-[#141414] border border-[#222] rounded-xl p-5">
-            <div className="flex items-center justify-between mb-4">
-              <h4 className="text-sm font-medium">Generated Images</h4>
-              <button className="px-3 py-1.5 bg-[#222] hover:bg-[#333] rounded-lg text-xs font-medium transition-colors">
-                Generate with OpenArt
-              </button>
-            </div>
+            <h4 className="text-sm font-medium mb-4">Reference Images</h4>
             {project.images.length > 0 ? (
               <div className="grid grid-cols-3 gap-3">
                 {project.images.map((img, i) => (
-                  <div key={i} className="aspect-[9/16] bg-[#0a0a0a] border border-[#222] rounded-lg flex items-center justify-center text-[#333]">
-                    <span className="text-xs">{img}</span>
+                  <div key={i} className="aspect-[9/16] bg-[#0a0a0a] border border-[#222] rounded-lg flex items-center justify-center overflow-hidden">
+                    <span className="text-xs text-[#444] p-2 text-center">{img}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="aspect-video bg-[#0a0a0a] border border-[#222] rounded-lg flex items-center justify-center">
-                <div className="text-center">
-                  <span className="text-3xl block mb-2">🖼️</span>
-                  <p className="text-xs text-[#444]">No images generated yet</p>
-                  <p className="text-[10px] text-[#333] mt-1">Use OpenArt NanoBanana 2 model</p>
-                </div>
-              </div>
+              <EmptyState
+                icon="🖼️"
+                title="No images yet"
+                subtitle="Ask Claude to generate images in the chat using OpenArt NanoBanana 2"
+              />
             )}
           </div>
-          <button
-            onClick={markComplete}
-            className="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg text-xs font-medium transition-colors"
-          >
-            ✓ Images Approved
-          </button>
-          <ChatPanel stageId="images" />
+          <HowItWorks
+            items={[
+              'Tell Claude what shots you need in the chat',
+              'Claude generates them on OpenArt (NanoBanana 2 model)',
+              'Review, approve or request changes in the chat',
+              'Once all shots are approved, mark this stage complete',
+            ]}
+          />
+          <StatusBar
+            status={stage.status}
+            onApprove={markComplete}
+            approveLabel="Images Approved"
+          />
         </div>
       )}
 
-      {/* CLIPS STAGE */}
+      {/* ─── CLIPS ─── */}
       {stage.id === 'clips' && (
         <div className="space-y-4">
           <div className="bg-[#141414] border border-[#222] rounded-xl p-5">
-            <div className="flex items-center justify-between mb-4">
-              <h4 className="text-sm font-medium">Animated Clips</h4>
-              <button className="px-3 py-1.5 bg-[#222] hover:bg-[#333] rounded-lg text-xs font-medium transition-colors">
-                Generate with Wan 3.0
-              </button>
-            </div>
+            <h4 className="text-sm font-medium mb-4">Animated Clips</h4>
             {project.clips.length > 0 ? (
               <div className="grid grid-cols-4 gap-3">
                 {project.clips.map((clip, i) => (
-                  <div key={i} className="aspect-[9/16] bg-[#0a0a0a] border border-[#222] rounded-lg flex items-center justify-center text-[#333]">
-                    <span className="text-xs">{clip}</span>
+                  <div key={i} className="aspect-[9/16] bg-[#0a0a0a] border border-[#222] rounded-lg flex items-center justify-center overflow-hidden">
+                    <span className="text-xs text-[#444] p-2 text-center">{clip}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="aspect-video bg-[#0a0a0a] border border-[#222] rounded-lg flex items-center justify-center">
-                <div className="text-center">
-                  <span className="text-3xl block mb-2">🎞️</span>
-                  <p className="text-xs text-[#444]">No clips generated yet</p>
-                  <p className="text-[10px] text-[#333] mt-1">Animate approved images with Wan 3.0</p>
-                </div>
-              </div>
+              <EmptyState
+                icon="🎞️"
+                title="No clips yet"
+                subtitle="Ask Claude to animate the approved images using Wan 3.0"
+              />
             )}
           </div>
-          <button
-            onClick={markComplete}
-            className="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg text-xs font-medium transition-colors"
-          >
-            ✓ Clips Approved
-          </button>
-          <ChatPanel stageId="clips" />
+          <HowItWorks
+            items={[
+              'Claude animates approved images into 5s video clips (Wan 3.0)',
+              'Review the clips and request re-animations if needed',
+              'Upload approved clips to Google Drive for assembly',
+            ]}
+          />
+          <StatusBar
+            status={stage.status}
+            onApprove={markComplete}
+            approveLabel="Clips Approved"
+          />
         </div>
       )}
 
-      {/* ASSEMBLY STAGE */}
+      {/* ─── ASSEMBLY ─── */}
       {stage.id === 'assembly' && (
         <div className="space-y-4">
           <div className="bg-[#141414] border border-[#222] rounded-xl p-5">
             <h4 className="text-sm font-medium mb-4">Final Assembly</h4>
-            <div className="aspect-video bg-[#0a0a0a] border border-[#222] rounded-lg flex items-center justify-center">
-              {project.finalVideo ? (
+            {project.finalVideo ? (
+              <div className="aspect-video bg-[#0a0a0a] border border-green-900 rounded-lg flex items-center justify-center">
                 <div className="text-center">
                   <span className="text-3xl block mb-2">✅</span>
-                  <p className="text-sm text-green-400">{project.finalVideo}</p>
+                  <p className="text-sm text-green-400 font-medium">{project.finalVideo}</p>
+                  <p className="text-[10px] text-[#555] mt-1">Final video exported</p>
                 </div>
-              ) : (
-                <div className="text-center">
-                  <span className="text-3xl block mb-2">🎯</span>
-                  <p className="text-xs text-[#444]">Ready to assemble</p>
-                  <p className="text-[10px] text-[#333] mt-1">Clips + VO + Overlays + Captions</p>
+              </div>
+            ) : (
+              <div>
+                <EmptyState
+                  icon="🎯"
+                  title="Ready to assemble"
+                  subtitle="Claude will combine clips + VO + overlays into the final video"
+                />
+                <div className="grid grid-cols-3 gap-3 mt-4">
+                  <StatusPill label="Voiceover" value={project.voiceover || 'Not uploaded'} done={!!project.voiceover} />
+                  <StatusPill label="Clips" value={`${project.clips.length} clips`} done={project.clips.length > 0} />
+                  <StatusPill label="Script" value={project.script ? 'Ready' : 'Not written'} done={!!project.script} />
                 </div>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-3 mt-4">
-              <div className="bg-[#0a0a0a] border border-[#222] rounded-lg p-3">
-                <p className="text-[10px] text-[#555] mb-1">Voiceover</p>
-                <p className="text-xs">{project.voiceover || 'Not uploaded'}</p>
               </div>
-              <div className="bg-[#0a0a0a] border border-[#222] rounded-lg p-3">
-                <p className="text-[10px] text-[#555] mb-1">Clips</p>
-                <p className="text-xs">{project.clips.length} clips ready</p>
-              </div>
-            </div>
+            )}
           </div>
-          <button
-            onClick={() => {
-              onProjectUpdate({ finalVideo: 'TERRA_Ad_final.mp4' });
+          <HowItWorks
+            items={[
+              'Tell Claude to assemble the final video in the chat',
+              'Claude sequences clips, syncs VO, adds overlays and captions',
+              'Review the export — request changes until it\'s right',
+              'Final MP4 delivered for download',
+            ]}
+          />
+          <StatusBar
+            status={stage.status}
+            onApprove={() => {
+              if (!project.finalVideo) {
+                const name = prompt('Final video filename:', 'TERRA_Ad_final.mp4');
+                if (name) onProjectUpdate({ finalVideo: name });
+              }
               markComplete();
             }}
-            className="px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg text-xs font-medium transition-colors"
-          >
-            ✓ Mark Complete
-          </button>
-          <ChatPanel stageId="assembly" />
+            approveLabel="Mark Complete"
+          />
         </div>
       )}
     </div>
   );
 }
 
-/* ─── Chat Panel ─── */
-function ChatPanel({ stageId }: { stageId: string }) {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [input, setInput] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+/* ─── Reusable Components ─── */
 
-  const sendMessage = () => {
-    if (!input.trim()) return;
-
-    const userMsg: ChatMessage = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: input.trim(),
-      timestamp: new Date().toLocaleTimeString(),
-    };
-
-    setMessages(prev => [...prev, userMsg]);
-    setInput('');
-    setIsLoading(true);
-
-    // Simulate assistant response (will be replaced with real Claude API)
-    setTimeout(() => {
-      const assistantMsg: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        role: 'assistant',
-        content: getPlaceholderResponse(stageId, input.trim()),
-        timestamp: new Date().toLocaleTimeString(),
-      };
-      setMessages(prev => [...prev, assistantMsg]);
-      setIsLoading(false);
-    }, 1000);
-  };
-
+function StatusBar({ status, onApprove, approveLabel }: { status: string; onApprove: () => void; approveLabel: string }) {
+  if (status === 'complete') {
+    return (
+      <div className="flex items-center gap-2 px-4 py-3 bg-[#0d1f0d] border border-green-900/50 rounded-lg">
+        <span className="text-green-400">✓</span>
+        <span className="text-sm text-green-300">Stage complete</span>
+      </div>
+    );
+  }
   return (
-    <div className="bg-[#141414] border border-[#222] rounded-xl overflow-hidden">
-      <div className="px-4 py-3 border-b border-[#222] flex items-center gap-2">
-        <span className="w-2 h-2 rounded-full bg-green-500" />
-        <h4 className="text-sm font-medium">Chat with Claude</h4>
-        <span className="text-[10px] text-[#555]">— give feedback, request changes</span>
-      </div>
+    <button
+      onClick={onApprove}
+      className="px-5 py-2.5 bg-green-600 hover:bg-green-700 rounded-lg text-sm font-medium transition-colors"
+    >
+      ✓ {approveLabel}
+    </button>
+  );
+}
 
-      {/* Messages */}
-      <div className="h-64 overflow-y-auto p-4 space-y-3">
-        {messages.length === 0 && (
-          <div className="text-center py-8">
-            <p className="text-xs text-[#444]">Start a conversation to iterate on this stage</p>
-            <p className="text-[10px] text-[#333] mt-1">e.g. &quot;Change the hook to focus on nylon bristles&quot;</p>
-          </div>
-        )}
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-          >
-            <div
-              className={`max-w-[80%] px-3 py-2 rounded-lg text-sm ${
-                msg.role === 'user'
-                  ? 'bg-green-900/40 border border-green-900/60 text-green-100'
-                  : 'bg-[#1a1a1a] border border-[#2a2a2a] text-[#ccc]'
-              }`}
-              dir="auto"
-            >
-              <p className="whitespace-pre-wrap">{msg.content}</p>
-              <p className="text-[9px] text-[#555] mt-1">{msg.timestamp}</p>
-            </div>
-          </div>
-        ))}
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="bg-[#1a1a1a] border border-[#2a2a2a] px-3 py-2 rounded-lg">
-              <span className="text-xs text-[#666] pulse-dot">Thinking...</span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Input */}
-      <div className="p-3 border-t border-[#222] flex gap-2">
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && sendMessage()}
-          placeholder="Type your feedback..."
-          className="flex-1 bg-[#0a0a0a] border border-[#222] rounded-lg px-3 py-2 text-sm text-white placeholder-[#444] focus:outline-none focus:border-green-800"
-          dir="auto"
-        />
-        <button
-          onClick={sendMessage}
-          disabled={!input.trim() || isLoading}
-          className="px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-[#333] disabled:text-[#666] rounded-lg text-xs font-medium transition-colors"
-        >
-          Send
-        </button>
+function EmptyState({ icon, title, subtitle }: { icon: string; title: string; subtitle: string }) {
+  return (
+    <div className="aspect-video bg-[#0a0a0a] border border-[#222] rounded-lg flex items-center justify-center">
+      <div className="text-center px-6">
+        <span className="text-3xl block mb-2">{icon}</span>
+        <p className="text-sm text-[#555]">{title}</p>
+        <p className="text-xs text-[#333] mt-1">{subtitle}</p>
       </div>
     </div>
   );
 }
 
-function getPlaceholderResponse(stageId: string, userInput: string): string {
-  const responses: Record<string, string> = {
-    script: `Got it. I'll update the script based on your feedback: "${userInput.slice(0, 50)}..."\n\nThis is a placeholder — once the Claude API is connected, I'll actually rewrite the script in Arabic and update it in the editor above.`,
-    images: `Noted. I'll adjust the image generation prompts based on: "${userInput.slice(0, 50)}..."\n\nOnce connected to OpenArt, I'll regenerate the shots with your feedback applied.`,
-    clips: `I'll update the video clips based on: "${userInput.slice(0, 50)}..."\n\nOnce connected to the Wan 3.0 API, I'll re-animate the affected shots.`,
-    assembly: `I'll adjust the final assembly: "${userInput.slice(0, 50)}..."\n\nOnce the backend is connected, I'll re-cut and re-export the video with your changes.`,
-  };
-  return responses[stageId] || `Received your feedback. I'll work on that.`;
+function StatusPill({ label, value, done }: { label: string; value: string; done: boolean }) {
+  return (
+    <div className={`bg-[#0a0a0a] border rounded-lg p-3 ${done ? 'border-green-900/50' : 'border-[#222]'}`}>
+      <p className="text-[10px] text-[#555] mb-1">{label}</p>
+      <div className="flex items-center gap-1.5">
+        {done && <span className="text-green-400 text-xs">✓</span>}
+        <p className={`text-xs ${done ? 'text-green-300' : 'text-[#666]'}`}>{value}</p>
+      </div>
+    </div>
+  );
 }
 
-/* ─── Upload Card ─── */
+function HowItWorks({ items }: { items: string[] }) {
+  return (
+    <div className="bg-[#111] border border-[#1a1a1a] rounded-xl p-4">
+      <h4 className="text-xs font-medium text-[#555] mb-2">How it works</h4>
+      <ul className="space-y-1.5">
+        {items.map((item, i) => (
+          <li key={i} className="text-xs text-[#444] flex items-start gap-2">
+            <span className="text-green-700 mt-0.5 font-mono text-[10px]">{i + 1}.</span>
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function UploadCard({
   title,
   description,

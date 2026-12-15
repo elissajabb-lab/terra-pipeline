@@ -21,12 +21,22 @@ export default function StagePanel({ project, activeStage, onStageSelect, onStag
             <h2 className="text-lg font-semibold">{project.name}</h2>
             <p className="text-xs text-[#666]">{project.brand} &middot; Created {new Date(project.createdAt).toLocaleDateString()}</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <span className="text-xs px-2 py-1 rounded bg-[#1a2e1a] text-green-400 border border-green-900">
               {project.stages.filter(s => s.status === 'complete').length}/{project.stages.length} stages
             </span>
+            {project.openartFolderUrl && (
+              <a
+                href={project.openartFolderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#222] hover:bg-[#333] rounded-lg text-xs font-medium transition-colors text-[#ccc]"
+              >
+                🎨 OpenArt
+              </a>
+            )}
             <a
-              href="https://claude.ai/project/01a058c2-28d9-74aa-8477-045978e030ce"
+              href={project.claudeChatUrl || 'https://claude.ai/project/01a058c2-28d9-74aa-8477-045978e030ce'}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-3 py-1.5 bg-[#d97706] hover:bg-[#b45309] rounded-lg text-xs font-medium transition-colors text-white"
@@ -112,6 +122,33 @@ function StageContent({
       {/* ─── REFERENCE ─── */}
       {stage.id === 'reference' && (
         <div className="space-y-4">
+          {/* Project Links */}
+          <div className="bg-[#141414] border border-[#222] rounded-xl p-4">
+            <h4 className="text-xs font-medium text-[#888] mb-3">Project Links</h4>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[#555] w-24 shrink-0">OpenArt folder:</span>
+                <input
+                  type="text"
+                  className="flex-1 bg-[#0a0a0a] border border-[#222] rounded-lg px-3 py-1.5 text-xs text-[#ccc] placeholder-[#444] focus:outline-none focus:border-green-800"
+                  placeholder="Paste OpenArt folder URL here..."
+                  defaultValue={project.openartFolderUrl || ''}
+                  onChange={(e) => onProjectUpdate({ openartFolderUrl: e.target.value })}
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[#555] w-24 shrink-0">Claude chat:</span>
+                <input
+                  type="text"
+                  className="flex-1 bg-[#0a0a0a] border border-[#222] rounded-lg px-3 py-1.5 text-xs text-[#ccc] placeholder-[#444] focus:outline-none focus:border-green-800"
+                  placeholder="Paste Claude chat URL here..."
+                  defaultValue={project.claudeChatUrl || ''}
+                  onChange={(e) => onProjectUpdate({ claudeChatUrl: e.target.value })}
+                />
+              </div>
+            </div>
+          </div>
+
           <UploadCard
             title="Reference Video"
             description="Upload the video ad you want to adapt"

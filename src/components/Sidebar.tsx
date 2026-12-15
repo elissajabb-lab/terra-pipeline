@@ -23,17 +23,21 @@ export default function Sidebar({ projects, activeProjectId, onSelectProject, on
         </div>
       </div>
 
+      {/* New Project Button */}
+      <div className="p-3 border-b border-[#222]">
+        <button
+          onClick={onNewProject}
+          className="w-full flex items-center justify-center gap-2 py-2.5 bg-green-600 hover:bg-green-700 rounded-lg text-sm font-medium transition-colors"
+        >
+          + New Video
+        </button>
+      </div>
+
       {/* Projects */}
       <div className="flex-1 overflow-y-auto p-3">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[11px] font-medium text-[#666] uppercase tracking-wider">Projects</span>
-          <button
-            onClick={onNewProject}
-            className="w-6 h-6 rounded bg-[#222] hover:bg-[#333] flex items-center justify-center text-[#888] hover:text-white transition-colors text-sm"
-          >
-            +
-          </button>
-        </div>
+        <span className="text-[10px] font-medium text-[#555] uppercase tracking-wider block mb-2">
+          {projects.length} video{projects.length !== 1 ? 's' : ''}
+        </span>
 
         <div className="space-y-1">
           {projects.map((project) => {
@@ -53,15 +57,20 @@ export default function Sidebar({ projects, activeProjectId, onSelectProject, on
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-sm font-medium truncate">{project.name}</span>
-                  <span className="text-[10px] text-[#666]">{completedStages}/{totalStages}</span>
                 </div>
-                <div className="w-full h-1 bg-[#222] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-green-600 rounded-full transition-all"
-                    style={{ width: `${(completedStages / totalStages) * 100}%` }}
-                  />
+                <div className="flex items-center gap-2 mb-1">
+                  <div className="flex-1 h-1 bg-[#222] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-green-600 rounded-full transition-all"
+                      style={{ width: `${(completedStages / totalStages) * 100}%` }}
+                    />
+                  </div>
+                  <span className="text-[10px] text-[#666] shrink-0">{completedStages}/{totalStages}</span>
                 </div>
-                <p className="text-[10px] text-[#555] mt-1">{project.brand}</p>
+                <div className="flex items-center gap-2">
+                  {project.openartFolderUrl && <span className="text-[9px] text-[#444]">🎨 OpenArt</span>}
+                  {project.claudeChatUrl && <span className="text-[9px] text-[#444]">💬 Chat</span>}
+                </div>
               </button>
             );
           })}

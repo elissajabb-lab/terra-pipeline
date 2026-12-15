@@ -6,17 +6,34 @@ import StagePanel from '@/components/StagePanel';
 import { Project, Stage, DEFAULT_STAGES } from '@/types';
 
 const STORAGE_KEY = 'terra-pipeline-projects';
+const COUNTER_KEY = 'terra-pipeline-counter';
+const CLAUDE_PROJECT_URL = 'https://claude.ai/project/01a058c2-28d9-74aa-8477-045978e030ce';
 
-function createProject(name: string, brand: string): Project {
+function getNextVideoNumber(): number {
+  try {
+    const current = parseInt(localStorage.getItem(COUNTER_KEY) || '0', 10);
+    const next = current + 1;
+    localStorage.setItem(COUNTER_KEY, next.toString());
+    return next;
+  } catch {
+    return 1;
+  }
+}
+
+function createProject(videoNumber: number, subtitle?: string): Project {
+  const name = subtitle
+    ? `Video ${videoNumber} — ${subtitle}`
+    : `Video ${videoNumber}`;
   return {
     id: Date.now().toString(),
     name,
-    brand,
+    brand: 'TERRA+',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     stages: DEFAULT_STAGES.map(s => ({ ...s })),
     images: [],
     clips: [],
+    claudeChatUrl: CLAUDE_PROJECT_URL,
   };
 }
 
@@ -41,21 +58,21 @@ export default function Home() {
   const [activeStageId, setActiveStageId] = useState<string>('reference');
   const [loaded, setLoaded] = useState(false);
 
-  // Load from localStorage on mount
   useEffect(() => {
     const saved = loadProjects();
     if (saved.length > 0) {
       setProjects(saved);
       setActiveProjectId(saved[0].id);
     } else {
-      const initial = createProject('Microplastics Awareness', 'TERRA+');
+      // First time — set counter to 1
+      localStorage.setItem(COUNTER_KEY, '1');
+      const initial = createProject(1, 'Microplastics Awareness');
       setProjects([initial]);
       setActiveProjectId(initial.id);
     }
     setLoaded(true);
   }, []);
 
-  // Save to localStorage on every change
   useEffect(() => {
     if (loaded && projects.length > 0) {
       saveProjects(projects);
@@ -65,13 +82,15 @@ export default function Home() {
   const activeProject = projects.find(p => p.id === activeProjectId);
 
   const handleNewProject = useCallback(() => {
-    const name = prompt('Project name:');
-    if (!name) return;
-    const brand = prompt('Brand name:', 'TERRA+') || 'TERRA+';
-    const project = createProject(name, brand);
+    const subtitle = prompt('Video description (optional — e.g. "Nylon Exposé", "Sensitive Gums"):');
+    const videoNumber = getNextVideoNumber();
+    const project = createProject(videoNumber, subtitle || undefined);
     setProjects(prev => [...prev, project]);
     setActiveProjectId(project.id);
     setActiveStageId('reference');
+
+    // Auto-open Claude project to start a new chat
+    window.open(CLAUDE_PROJECT_URL, '_blank');
   }, []);
 
   const handleStageUpdate = useCallback((stageId: string, updates: Partial<Stage>) => {

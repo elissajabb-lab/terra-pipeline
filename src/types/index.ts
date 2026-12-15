@@ -31,6 +31,7 @@ export interface Project {
   voiceover?: string;
   script?: string;
   openartFolderUrl?: string;
+  claudeChatUrl?: string;
   images: ImageItem[];
   clips: ClipItem[];
   finalVideo?: string;
